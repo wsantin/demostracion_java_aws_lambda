@@ -1,0 +1,60 @@
+services:
+  # LocalStack - AWS Services Emulation
+  localstack:
+    container_name: localstack-postular
+    image: localstack/localstack:3.0
+    ports:
+      - "4566:4566"            # LocalStack Gateway
+      - "4510-4559:4510-4559"  # External services port range
+    environment:
+      # Services to activate
+      - SERVICES=lambda,apigateway,s3,sqs,dynamodb,iam,cloudformation,logs,ssm,secretsmanager
+      - DEBUG=1
+      - LAMBDA_EXECUTOR=docker
+      - DOCKER_HOST=unix:///var/run/docker.sock
+      - HOST_TMP_FOLDER=/var/lib/localstack
+      # Persistence
+      - PERSISTENCE=1
+      - DATA_DIR=/var/lib/localstack/data
+      # Configuration
+      - LAMBDA_STAY_OPEN_MODE=1
+      - LAMBDA_REMOVE_CONTAINERS=true
+    volumes:
+      - "localstack-tmp:/var/lib/localstack"
+      - "/var/run/docker.sock:/var/run/docker.sock"
+      - "./infrastructure/localstack-init:/etc/localstack/init/ready.d"
+    networks:
+      - postular-network
+
+  # Oracle Database
+  oracle-db:
+    container_name: oracle-postular
+    image: container-registry.oracle.com/database/express:21.3.0-xe
+    ports:
+      - "1521:1521"
+      - "5500:5500"
+    environment:
+      - ORACLE_PWD=TestOracle2025
+      - ORACLE_CHARACTERSET=AL32UTF8
+      - ORACLE_DATABASE=XE
+    volumes:
+      - oracle-data:/opt/oracle/oradata
+      - ./database/scripts:/docker-entrypoint-initdb.d
+    networks:
+      - postular-network
+    healthcheck:
+      test: ["CMD", "sqlplus", "-L", "system/TestOracle2025@XE", "<<<", "SELECT 1 FROM DUAL;"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  oracle-data:
+    driver: local
+  localstack-tmp:
+    driver: local
+
+networks:
+  postular-network:
+    driver: bridge

@@ -1,0 +1,168 @@
+service: ${self:custom.serviceName}
+frameworkVersion: '^3.0.0'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  stage: ${opt:stage, 'dev'}
+  region: ${opt:region, 'us-east-1'}
+  timeout: 30
+  memorySize: 256
+  versionFunctions: false
+  iam:
+    role: ${self:custom.serverlessRole.${self:provider.stage}}
+  tracing:
+    lambda: true
+  deploymentBucket:
+    name: ${self:custom.deploymentBucket}
+    serverSideEncryption: AES256
+  environment: ${file(./config/env.${self:provider.stage}.yml)}
+
+  stackTags:
+    Name: ${self:custom.serviceName}
+    Organization: ${self:custom.organization}
+    Project: ${self:custom.project}
+    Context: ${self:custom.context}
+    Environment: ${self:provider.stage}
+    CostCenter: engineering
+    ManagedBy: serverless
+    Version: 2.0.0
+    CreatedDate: ${env:BUILD_DATE, '2025-01-09'}
+    Architecture: audit-only
+
+functions: ${file(./config/functions.yml)}
+
+# AWS Resources
+resources:
+  Resources:
+    # CloudWatch Log Group for Audit Lambda
+    AuditLogGroup:
+      Type: AWS::Logs::LogGroup
+      Properties:
+        LogGroupName: /aws/lambda/${self:custom.organization}-${self:custom.project}-lambda-audit-${self:provider.stage}
+        RetentionInDays: 30
+        LogGroupClass: STANDARD
+
+    # DynamoDB Table for Audit Logs
+    AuditTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:custom.organization}-${self:custom.project}_audit_logs_${self:provider.stage}
+        AttributeDefinitions:
+          - AttributeName: auditId
+            AttributeType: S
+          - AttributeName: timestamp
+            AttributeType: N
+          - AttributeName: userId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: auditId
+            KeyType: HASH
+          - AttributeName: timestamp
+            KeyType: RANGE
+        GlobalSecondaryIndexes:
+          - IndexName: UserIndex
+            KeySchema:
+              - AttributeName: userId
+                KeyType: HASH
+              - AttributeName: timestamp
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST
+        TimeToLiveSpecification:
+          AttributeName: ttl
+          Enabled: true
+        StreamSpecification:
+          StreamViewType: NEW_AND_OLD_IMAGES
+
+    # SQS Queue for Audit Events from Spring Boot
+    AuditQueue:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: ${self:custom.organization}-${self:custom.project}-audit-queue-${self:provider.stage}
+        VisibilityTimeoutSeconds: 60
+        MessageRetentionPeriod: 1209600 # 14 days
+        ReceiveMessageWaitTimeSeconds: 20 # Long polling
+        RedrivePolicy:
+          deadLetterTargetArn: !GetAtt AuditDLQ.Arn
+          maxReceiveCount: 3
+
+    # Dead Letter Queue for failed audit processing
+    AuditDLQ:
+      Type: AWS::SQS::Queue
+      Properties:
+        QueueName: ${self:custom.organization}-${self:custom.project}-audit-dlq-${self:provider.stage}
+        MessageRetentionPeriod: 1209600 # 14 days
+
+  Outputs:
+    AuditQueueUrl:
+      Description: "SQS Queue URL for audit events"
+      Value: !Ref AuditQueue
+      Export:
+        Name: ${self:provider.stage}-AuditQueueUrl
+    
+    AuditQueueArn:
+      Description: "SQS Queue ARN for audit events"
+      Value: !GetAtt AuditQueue.Arn
+      Export:
+        Name: ${self:provider.stage}-AuditQueueArn
+        
+    AuditTableName:
+      Description: "DynamoDB Audit Table Name"
+      Value: !Ref AuditTable
+      Export:
+        Name: ${self:provider.stage}-AuditTableName
+
+
+# Load environment-specific configurations
+custom:
+  serviceName: "${self:custom.organization}-${self:custom.project}-cform-${self:custom.cformName}-${self:provider.stage}"
+  organization: rrhh
+  project: employee
+  context: "audit-microservice"
+  initdate: "20250527"
+  version: "2.0.0"
+  costcenter: "502486-502474"
+  core: "no-core"
+  exposure: "private"
+
+  # Tags del Stack de CloudFormation
+  cformName: auditprocessor
+  lambdaName: auditprocessor
+  layerName: auditprocessor
+
+  # Serverless Role per ssm
+  serverlessRole: 
+    dev: "arn:aws:iam::000000000000:role/rrhh-employee-lambda-role-dev"  # LocalStack hardcoded for testing
+    
+  deploymentBucket: ${self:custom.organization}s3serverlessmicroservicios${self:provider.stage}
+
+  # Serverless offline configuration
+  serverless-offline:
+    httpPort: 3000
+    lambdaPort: 3001
+    host: 0.0.0.0
+
+  # LocalStack configuration
+  localstack:
+    stages:
+      - dev
+    host: http://localhost
+    edgePort: 4566
+    lambda:
+      mountCode: false
+
+# Package configuration for Node.js
+package:
+  patterns:
+    - '!**'
+    - 'src/**'
+    - 'package.json'
+    - 'package-lock.json'
+    - 'node_modules/**'
+
+# Plugins
+plugins:
+  - serverless-offline
+  - serverless-localstack

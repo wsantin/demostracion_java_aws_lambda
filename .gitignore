@@ -1,0 +1,332 @@
+# ===========================================
+# POSTULAR RRHH SYSTEM - GITIGNORE
+# Proyecto Híbrido: Spring Boot + Node.js Lambda
+# ===========================================
+
+# ===============================
+# GENERAL
+# ===============================
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.temp
+*.swp
+*.bak
+*~
+
+# IDE and Editors
+.vscode/
+.idea/
+*.iml
+*.ipr
+*.iws
+.project
+.classpath
+.settings/
+.metadata/
+.recommenders/
+
+# OS Generated
+.DS_Store?
+ehthumbs.db
+Icon?
+Thumbs.db
+
+# ===============================
+# JAVA / SPRING BOOT
+# ===============================
+springboot/**/target/
+springboot/**/.gradle/
+springboot/**/build/
+springboot/**/out/
+springboot/**/*.jar
+springboot/**/*.war
+springboot/**/*.ear
+springboot/**/*.class
+springboot/**/*.orig
+
+# Gradle Wrapper (keep gradlew files)
+!springboot/**/gradle-wrapper.jar
+!springboot/**/gradle-wrapper.properties
+
+# Spring Boot specific
+springboot/**/application-*.yml
+springboot/**/application-*.yaml
+springboot/**/application-*.properties
+!springboot/**/application.yml
+!springboot/**/application.yaml
+!springboot/**/application.properties
+
+# Logs
+springboot/**/logs/
+springboot/**/spring.log
+springboot/**/*.log
+springboot/**/log/
+
+# ===============================
+# NODE.JS / LAMBDA FUNCTIONS
+# ===============================
+lambda-functions/node_modules/
+lambda-functions/npm-debug.log*
+lambda-functions/yarn-debug.log*
+lambda-functions/yarn-error.log*
+lambda-functions/package-lock.json
+lambda-functions/yarn.lock
+
+# Runtime data
+lambda-functions/pids
+lambda-functions/*.pid
+lambda-functions/*.seed
+lambda-functions/*.pid.lock
+
+# Coverage directory used by tools like istanbul
+lambda-functions/coverage/
+lambda-functions/.nyc_output
+
+# Grunt intermediate storage
+lambda-functions/.grunt
+
+# Serverless directories
+lambda-functions/.serverless/
+lambda-functions/.webpack/
+
+# Environment variables
+lambda-functions/.env
+lambda-functions/.env.local
+lambda-functions/.env.*.local
+
+# Results and reports (keep structure, ignore content)
+lambda-functions/results/*.txt
+lambda-functions/results/*.json
+!lambda-functions/results/.gitkeep
+
+# Lambda ZIP packages
+lambda-functions/*.zip
+lambda-functions/dist/
+
+# Serverless plugin cache
+lambda-functions/.serverless_plugins/
+
+# ===============================
+# AWS / LOCALSTACK
+# ===============================
+.aws/
+.localstack/
+localstack/
+docker-data/
+
+# AWS credentials (NEVER commit)
+**/aws-credentials
+**/aws-config
+**/.aws/credentials
+**/.aws/config
+
+# LocalStack persistence
+.localstack/
+tmp/localstack/
+
+# ===============================
+# DATABASE
+# ===============================
+# Database connection files with credentials
+database/**/connection-*.sql
+database/**/*-credentials.sql
+database/**/secrets.sql
+
+# Database dumps
+database/**/*.dmp
+database/**/*.dump
+database/**/*.sql.backup
+
+# Oracle specific
+database/**/oradata/
+database/**/fast_recovery_area/
+database/**/audit/
+database/**/trace/
+
+# ===============================
+# DOCKER
+# ===============================
+# Docker volumes and persistence
+docker-data/
+docker-volumes/
+.docker/
+
+# Docker compose override files
+docker-compose.override.yml
+docker-compose.*.yml
+!docker-compose.yml
+
+# ===============================
+# SECURITY & SECRETS
+# ===============================
+# API Keys and secrets (CRITICAL - NEVER COMMIT)
+**/*secret*
+**/*password*
+**/*credential*
+**/*token*
+**/secrets/
+**/.secrets/
+**/config/secrets/
+
+# Certificates and keys
+**/*.pem
+**/*.key
+**/*.crt
+**/*.cert
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+
+# JWT keys
+**/jwt-*.key
+**/jwt-*.pub
+
+# Environment files with secrets
+.env.production
+.env.staging
+.env.*.production
+.env.*.staging
+
+# ===============================
+# TESTING
+# ===============================
+# Test results
+**/test-results/
+**/coverage/
+**/.nyc_output/
+**/allure-results/
+**/allure-report/
+
+# JUnit XML reports
+**/TEST-*.xml
+**/junit.xml
+
+# Jest
+**/jest-coverage/
+
+# ===============================
+# POSTMAN
+# ===============================
+postman/environments/*.json
+postman/**/*-secret*.json
+postman/**/*-prod*.json
+
+# Keep only template collections
+!postman/collections/*.json
+!postman/environments/template*.json
+
+# ===============================
+# MISCELLANEOUS
+# ===============================
+# Temporary files
+*.tmp
+*.temp
+*.cache
+**/temp/
+**/tmp/
+**/.tmp/
+**/.cache/
+
+# Backup files
+*.backup
+*.bak
+*.old
+*~
+
+# System files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Archives
+*.tar
+*.tar.gz
+*.zip
+*.rar
+*.7z
+!gradle-wrapper.jar
+
+# Documentation builds
+**/site/
+**/docs/_build/
+**/docs/build/
+
+# User-specific files
+.user
+.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ===============================
+# PROJECT SPECIFIC
+# ===============================
+# Audit reports (dynamic content)
+results/
+reports/
+audit-logs/
+exports/
+
+# Screenshots and captures
+captura/*.png
+captura/*.jpg
+captura/*.gif
+screenshots/
+captures/
+
+# Performance logs
+perf-logs/
+performance/
+
+# Database migration tracking
+flyway/
+liquibase/
+
+# Infrastructure as Code state
+terraform.tfstate*
+.terraform/
+*.tfvars
+
+# ===============================
+# KEEP THESE FILES (IMPORTANT)
+# ===============================
+# Configuration templates
+!**/config/template*
+!**/templates/
+!**/*.template.*
+!**/*.example.*
+
+# Docker files
+!Dockerfile*
+!docker-compose.yml
+!.dockerignore
+
+# CI/CD
+!.github/
+!.gitlab-ci.yml
+!.circleci/
+!Jenkinsfile
+
+# Documentation
+!README*.md
+!CHANGELOG*.md
+!LICENSE
+!*.md
+
+# Git hooks
+!.githooks/
+
+# Keep gitkeep files
+!.gitkeep
+
+# ===============================
+# DEVELOPMENT NOTES
+# ===============================
+# Remove these before production:
+NOTAS.txt
+TODO.txt
+PENDIENTE.txt
+notas-desarrollo.md

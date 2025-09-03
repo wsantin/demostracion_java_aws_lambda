@@ -1,0 +1,22 @@
+auditHandler:
+  name: "${self:custom.organization}-${self:custom.project}-lambda-audit-${self:provider.stage}"
+  handler: src/handlers/auditHandler.processAuditEvents
+  runtime: nodejs20.x
+  memorySize: 256
+  timeout: 30
+  environment:
+    STAGE: ${self:provider.stage}
+    REGION: ${self:provider.region}
+    FUNCTION_NAME: audit-handler
+    LOG_LEVEL: DEBUG
+    AUDIT_TABLE_NAME: !Ref AuditTable
+    AUDIT_QUEUE_URL: !Ref AuditQueue
+  tags:
+    Function: audit-handler
+    Type: sqs-processor
+    Architecture: nodejs20
+  events:
+    - sqs:
+        arn: !GetAtt AuditQueue.Arn
+        batchSize: 10
+        functionResponseType: ReportBatchItemFailures

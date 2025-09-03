@@ -1,0 +1,67 @@
+# ===========================================
+# POSTMAN - GITIGNORE
+# API Testing Collections & Environments
+# ===========================================
+
+# ===============================
+# SENSITIVE ENVIRONMENTS
+# ===============================
+# Production environments (NEVER commit)
+environments/*prod*.json
+environments/*production*.json
+environments/*staging*.json
+environments/*live*.json
+
+# Environment files with secrets
+environments/*secret*.json
+environments/*credential*.json
+environments/*password*.json
+environments/*token*.json
+
+# ===============================
+# USER-SPECIFIC FILES
+# ===============================
+# Postman user data
+globals.json
+workspaces.json
+.postman/
+
+# Personal collections
+*personal*.json
+*private*.json
+*test-*.json
+
+# ===============================
+# TEMPORARY FILES
+# ===============================
+*.tmp
+*.temp
+*.bak
+*~
+
+# Newman results
+newman-results/
+test-results/
+reports/
+
+# ===============================
+# LOGS
+# ===============================
+*.log
+postman.log
+newman.log
+
+# ===============================
+# KEEP THESE FILES
+# ===============================
+# Keep collection templates
+!collections/
+!collections/*.json
+
+# Keep template environments
+!environments/template*.json
+!environments/dev*.json
+!environments/local*.json
+
+# Keep documentation
+!README*.md

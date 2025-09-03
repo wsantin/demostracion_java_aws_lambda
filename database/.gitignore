@@ -1,0 +1,80 @@
+# ===========================================
+# DATABASE - GITIGNORE  
+# Oracle Database Scripts & Configuration
+# ===========================================
+
+# ===============================
+# DATABASE SECURITY
+# ===============================
+# Files with credentials (NEVER commit)
+*credentials*
+*password*
+*secret*
+connection-*.sql
+connect-*.sql
+
+# Environment specific connections
+*-prod.sql
+*-production.sql
+*-staging.sql
+
+# ===============================
+# DATABASE DUMPS & BACKUPS
+# ===============================
+# Oracle dumps
+*.dmp
+*.dump
+*.backup
+*.bak
+
+# SQL backups
+*.sql.backup
+*-backup.sql
+*-dump.sql
+
+# Export/Import logs
+*.log
+import.log
+export.log
+sqlnet.log
+
+# ===============================
+# ORACLE SPECIFIC
+# ===============================
+# Oracle data files
+oradata/
+fast_recovery_area/
+audit/
+trace/
+admin/
+
+# Oracle configuration with sensitive data
+tnsnames.ora
+sqlnet.ora
+listener.ora
+*wallet*
+
+# ===============================
+# TEMPORARY FILES
+# ===============================
+*.tmp
+*.temp
+*.swp
+*~
+
+# ===============================
+# KEEP THESE FILES
+# ===============================
+# Keep initialization scripts
+!scripts/
+!init/
+!schema/
+!seed/
+
+# Keep documentation
+!README*.md
+!*.md
+
+# Keep template files
+!*template*
+!*example*

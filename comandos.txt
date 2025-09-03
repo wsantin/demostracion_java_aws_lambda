@@ -1,0 +1,234 @@
+Conexión Oracle RRHH:
+- Host: localhost
+- Puerto: 1521
+- Usuario: rrhh_user
+- Contraseña: qS9GVvw6GMVJE97vj7
+- Service Name: XEPDB1
+- URL completa: localhost:1521/XEPDB1
+
+
+docker exec -i oracle-postular bash -c "sqlplus rrhh_user/qS9GVvw6GMVJE97vj7@localhost:1521/XEPDB1@/docker-entrypoint-initdb.d/02_sample_data.sql"
+docker exec -i oracle-postular bash -c "sqlplus rrhh_user/qS9GVvw6GMVJE97vj7@localhost:1521/XEPDB1@/docker-entrypoint-initdb.d/03_stored_procedures.sql"
+
+Conexión Oracle SYSTEM (admin):
+- Host: localhost
+- Puerto: 1521
+- Usuario: system
+- Contraseña: TestOracle2025
+- SID: XE
+
+ -- Ver si el usuario employee_user fue creado
+  SELECT username, account_status, created
+  FROM dba_users
+  WHERE username = 'EMPLOYEE_USER';
+
+  -- Ver los privilegios del usuario
+  SELECT * FROM dba_sys_privs
+  WHERE grantee = 'EMPLOYEE_USER';
+
+  -- Ver los roles asignados
+  SELECT * FROM dba_role_privs
+  WHERE grantee = 'EMPLOYEE_USER';
+
+  -- Conectarse como employee_user
+  CONNECT employee_user/qS9GVvw6GMVJE97vj7@XE;
+
+  -- Ver las tablas creadas
+  SELECT table_name, num_rows
+  FROM user_tables;
+
+  -- Ver la estructura de la tabla employees
+  DESC employees;
+
+  -- Ver los datos insertados
+  SELECT * FROM employees;
+
+  -- Ver las secuencias creadas
+  SELECT sequence_name, last_number
+  FROM user_sequences;
+
+  -- Ver los índices
+  SELECT index_name, table_name
+  FROM user_indexes
+  WHERE table_name = 'EMPLOYEES';
+
+  Comando directo desde Windows para consultar:
+
+  # Verificar usuario creado
+  echo "SELECT username, account_status FROM dba_users WHERE username = 'EMPLOYEE_USER';" | winpty docker exec -i oracle-postular sqlplus -S
+  system/TestOracle2025@XE
+
+  # Ver tablas del usuario employee_user
+  echo "SELECT table_name FROM all_tables WHERE owner = 'EMPLOYEE_USER';" | winpty docker exec -i oracle-postular sqlplus -S system/TestOracle2025@XE       
+
+  # Ver datos de employees
+  echo "SELECT * FROM employee_user.employees;" | winpty docker exec -i oracle-postular sqlplus -S system/TestOracle2025@XE
+
+  El usuario employee_user con contraseña qS9GVvw6GMVJE97vj7 debería haberse creado automáticamente cuando iniciaste el contenedor Oracle, ya que los       
+  scripts en database/scripts/ se ejecutan automáticamente al iniciar el contenedor por primera vez.
+
+
+
+--AWS
+# Ver roles IAM
+aws --endpoint-url=http://localhost:4566 --region us-east-1 iam list-roles
+
+# Ver parámetros SSM (todos)
+aws --endpoint-url=http://localhost:4566 --region us-east-1 ssm describe-parameters
+
+# Ver valor específico de un parámetro
+aws --endpoint-url=http://localhost:4566 --region us-east-1 ssm get-parameter --name
+"/rrhh/employee/database/host/dev"
+
+# Ver parámetros con valores (incluyendo SecureString)
+aws --endpoint-url=http://localhost:4566 --region us-east-1 ssm get-parameters --names
+"/rrhh/employee/database/host/dev" "/rrhh/employee/database/port/dev" --with-decryption
+
+# Health check de LocalStack
+curl http://localhost:4566/_localstack/health
+
+# Listar buckets S3
+aws --endpoint-url=http://localhost:4566 --region us-east-1 s3 ls
+
+
+
+ # POSTULAR RRHH SYSTEM - COMANDOS Y CONFIGURACIONES
+
+## CONEXIONES BASE DE DATOS
+
+### Conexión Oracle RRHH (Usuario Principal)
+- Host: localhost
+- Puerto: 1521
+- Usuario: rrhh_user
+- Contraseña: qS9GVvw6GMVJE97vj7
+- Service Name: XEPDB1
+- URL completa: localhost:1521/XEPDB1
+
+### Conexión Oracle SYSTEM (Administración)
+- Host: localhost
+- Puerto: 1521
+- Usuario: system
+- Contraseña: TestOracle2025
+- SID: XE
+
+## COMANDOS DOCKER
+
+# Iniciar servicios Oracle + LocalStack
+docker-compose up -d
+
+# Ver estado de contenedores
+docker ps
+
+# Ver logs Oracle
+docker logs oracle-postular -f
+
+# Conectarse a Oracle como SYSTEM
+docker exec -it oracle-postular sqlplus system/TestOracle2025@XE
+
+# Conectarse a Oracle como RRHH
+docker exec -it oracle-postular sqlplus rrhh_user/qS9GVvw6GMVJE97vj7@localhost:1521/XEPDB1
+
+# Parar servicios
+docker-compose down
+
+## COMANDOS SQL ÚTILES (Como rrhh_user)
+
+# Ver todos los empleados
+SELECT employee_id, first_name, last_name, email, position_title, department, status FROM employees ORDER BY employee_id;
+
+# Ver empleados activos
+SELECT employee_id, first_name || ' ' || last_name as nombre_completo, email, department 
+FROM employees WHERE status = 'ACTIVE';
+
+# Insertar nuevo empleado
+INSERT INTO employees (employee_uuid, first_name, last_name, email, position_title, department, salary) 
+VALUES (SYS_GUID(), 'Test', 'User', 'test@ejemplo.com', 'Developer', 'IT', 65000);
+
+# Ver departamentos únicos
+SELECT DISTINCT department FROM employees WHERE status = 'ACTIVE' ORDER BY department;
+
+# Contar empleados por status
+SELECT status, COUNT(*) FROM employees GROUP BY status;
+
+## COMANDOS SPRING BOOT
+
+# Compilar microservicio
+cd springboot/Employee
+./gradlew build -x test
+
+# Ejecutar microservicio (perfil dev)
+java -jar -Dspring.profiles.active=dev build/libs/Employee-0.0.1-SNAPSHOT.jar
+
+# Ejecutar sin seguridad (para testing)
+java -jar -Dspring.profiles.active=dev -Dspring.autoconfigure.exclude=org.springframework.boot.autoconfigure.security.servlet.SecurityAutoConfiguration build/libs/Employee-0.0.1-SNAPSHOT.jar
+
+## ENDPOINTS SPRING BOOT (http://localhost:8080)
+
+# Health check
+curl http://localhost:8080/actuator/health
+
+# Obtener todos los empleados (requiere autenticación)
+curl http://localhost:8080/api/employees
+
+# Crear empleado (requiere autenticación)
+curl -X POST http://localhost:8080/api/employees \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Juan","lastName":"Perez","email":"juan@test.com","positionTitle":"Developer","department":"IT","salary":75000}'
+
+# Buscar empleados
+curl "http://localhost:8080/api/employees/search?query=Juan"
+
+# Obtener departamentos
+curl http://localhost:8080/api/employees/departments
+
+# Contar empleados activos
+curl http://localhost:8080/api/employees/count
+
+## COMANDOS LAMBDA FUNCTIONS
+
+# Compilar Lambda functions
+cd lambda-functions
+npm run build
+
+# Ejecutar localmente (puerto 3000)
+npm run start-local
+
+# Probar endpoints Lambda
+curl http://localhost:3000/employees
+curl -X POST http://localhost:3000/employees \
+  -H "Content-Type: application/json" \
+  -d '{"firstName":"Test","lastName":"Lambda","email":"test@lambda.com","positionTitle":"Developer","department":"IT","salary":70000}'
+
+## AWS LOCALSTACK (para desarrollo)
+
+# Ver roles IAM
+aws --endpoint-url=http://localhost:4566 --region us-east-1 iam list-roles
+
+# Ver parámetros SSM (todos)
+aws --endpoint-url=http://localhost:4566 --region us-east-1 ssm describe-parameters
+
+# Ver valor específico de un parámetro
+aws --endpoint-url=http://localhost:4566 --region us-east-1 ssm get-parameter --name "/rrhh/employee/database/host/dev"
+
+# Ver parámetros con valores (incluyendo SecureString)
+aws --endpoint-url=http://localhost:4566 --region us-east-1 ssm get-parameters --names "/rrhh/employee/database/host/dev" "/rrhh/employee/database/port/dev" --with-decryption
+
+# Health check de LocalStack
+curl http://localhost:4566/_localstack/health
+
+# Listar buckets S3
+aws --endpoint-url=http://localhost:4566 --region us-east-1 s3 ls
+
+## URLS Y DOCUMENTACIÓN
+
+# Spring Boot Swagger UI
+http://localhost:8080/swagger-ui/index.html
+
+# Spring Boot Actuator
+http://localhost:8080/actuator
+
+# Lambda Functions (local)
+http://localhost:3000/employees
+
+# LocalStack Dashboard
+http://localhost:4566/_localstack/health

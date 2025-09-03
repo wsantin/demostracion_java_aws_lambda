@@ -1,0 +1,78 @@
+{
+  "name": "postular-audit-system",
+  "version": "2.0.0",
+  "description": "Serverless Audit System with Node.js Lambda functions for RRHH Employee Management",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "install-serverless": "npm install -g serverless@3",
+    "install-plugins": "npm install serverless-offline --save-dev",
+    "install-deps": "npm install",
+    "start-local": "serverless offline --stage dev",
+    "start-localstack": "export AWS_ACCESS_KEY_ID=test && export AWS_SECRET_ACCESS_KEY=test && export AWS_DEFAULT_REGION=us-east-1 && export AWS_ENDPOINT_URL=http://localhost:4566 && serverless offline --stage dev",
+    "deploy-dev": "serverless deploy --stage dev",
+    "deploy-localstack": "export AWS_ACCESS_KEY_ID=test && export AWS_SECRET_ACCESS_KEY=test && serverless deploy --stage dev",
+    "remove-dev": "serverless remove --stage dev",
+    "logs-audit": "serverless logs -f auditHandler --stage dev",
+    "test-create-employee": "aws --endpoint-url=http://localhost:4566 --region=us-east-1 sqs send-message --queue-url \"http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/rrhh-employee-audit-queue-dev\" --message-body \"{\\\"userId\\\":\\\"admin\\\",\\\"action\\\":\\\"CREATE_EMPLOYEE\\\",\\\"resource\\\":\\\"employee\\\",\\\"resourceId\\\":\\\"emp-001\\\",\\\"ipAddress\\\":\\\"192.168.1.100\\\",\\\"userAgent\\\":\\\"PostmanRuntime/7.26.8\\\",\\\"requestData\\\":{\\\"firstName\\\":\\\"Juan\\\",\\\"lastName\\\":\\\"Perez\\\",\\\"email\\\":\\\"juan.perez@company.com\\\",\\\"department\\\":\\\"IT\\\"},\\\"status\\\":\\\"SUCCESS\\\"}\"",
+    "test-update-employee": "aws --endpoint-url=http://localhost:4566 --region=us-east-1 sqs send-message --queue-url \"http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/rrhh-employee-audit-queue-dev\" --message-body \"{\\\"userId\\\":\\\"admin\\\",\\\"action\\\":\\\"UPDATE_EMPLOYEE\\\",\\\"resource\\\":\\\"employee\\\",\\\"resourceId\\\":\\\"emp-001\\\",\\\"ipAddress\\\":\\\"192.168.1.100\\\",\\\"userAgent\\\":\\\"PostmanRuntime/7.26.8\\\",\\\"requestData\\\":{\\\"salary\\\":75000,\\\"department\\\":\\\"HR\\\"},\\\"status\\\":\\\"SUCCESS\\\"}\"",
+    "test-delete-employee": "aws --endpoint-url=http://localhost:4566 --region=us-east-1 sqs send-message --queue-url \"http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/rrhh-employee-audit-queue-dev\" --message-body \"{\\\"userId\\\":\\\"admin\\\",\\\"action\\\":\\\"DELETE_EMPLOYEE\\\",\\\"resource\\\":\\\"employee\\\",\\\"resourceId\\\":\\\"emp-001\\\",\\\"ipAddress\\\":\\\"192.168.1.100\\\",\\\"userAgent\\\":\\\"PostmanRuntime/7.26.8\\\",\\\"status\\\":\\\"SUCCESS\\\"}\"",
+    "test-get-employee": "aws --endpoint-url=http://localhost:4566 --region=us-east-1 sqs send-message --queue-url \"http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/rrhh-employee-audit-queue-dev\" --message-body \"{\\\"userId\\\":\\\"user123\\\",\\\"action\\\":\\\"GET_EMPLOYEE\\\",\\\"resource\\\":\\\"employee\\\",\\\"resourceId\\\":\\\"emp-001\\\",\\\"ipAddress\\\":\\\"192.168.1.101\\\",\\\"userAgent\\\":\\\"Mozilla/5.0\\\",\\\"status\\\":\\\"SUCCESS\\\"}\"",
+    "test-list-employees": "aws --endpoint-url=http://localhost:4566 --region=us-east-1 sqs send-message --queue-url \"http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/rrhh-employee-audit-queue-dev\" --message-body \"{\\\"userId\\\":\\\"user123\\\",\\\"action\\\":\\\"LIST_EMPLOYEES\\\",\\\"resource\\\":\\\"employee\\\",\\\"ipAddress\\\":\\\"192.168.1.101\\\",\\\"userAgent\\\":\\\"Mozilla/5.0\\\",\\\"requestData\\\":{\\\"page\\\":0,\\\"size\\\":10},\\\"status\\\":\\\"SUCCESS\\\"}\"",
+    "test-batch-messages": "npm run test-create-employee && timeout /t 2 && npm run test-update-employee && timeout /t 2 && npm run test-delete-employee && timeout /t 2 && npm run test-get-employee && timeout /t 2 && npm run test-list-employees",
+    "check-sqs-queue": "aws --endpoint-url=http://localhost:4566 --region=us-east-1 sqs get-queue-attributes --queue-url \"http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/rrhh-employee-audit-queue-dev\" --attribute-names All > results/sqs-status.txt",
+    "check-dynamodb-table": "aws --endpoint-url=http://localhost:4566 --region=us-east-1 dynamodb scan --table-name rrhh-employee_audit_logs_dev --limit 10 > results/dynamodb-logs.txt",
+    "view-sqs-results": "powershell Get-Content results/sqs-status.txt",
+    "view-dynamodb-results": "powershell Get-Content results/dynamodb-logs.txt",
+    "save-sqs-status": "aws --endpoint-url=http://localhost:4566 --region=us-east-1 sqs get-queue-attributes --queue-url \"http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/rrhh-employee-audit-queue-dev\" --attribute-names All > results/sqs-queue-status.txt && echo \"SQS Queue status saved to results/sqs-queue-status.txt\"",
+    "save-dynamodb-data": "aws --endpoint-url=http://localhost:4566 --region=us-east-1 dynamodb scan --table-name rrhh-employee_audit_logs_dev --limit 20 > results/dynamodb-audit-logs.txt && echo \"DynamoDB audit logs saved to results/dynamodb-audit-logs.txt\"",
+    "save-audit-report": "echo \"=== AUDIT SYSTEM REPORT ===\" > results/audit-system-report.txt && echo \"Generated: $(date)\" >> results/audit-system-report.txt && echo \"\" >> results/audit-system-report.txt && echo \"=== SQS QUEUE STATUS ===\" >> results/audit-system-report.txt && aws --endpoint-url=http://localhost:4566 --region=us-east-1 sqs get-queue-attributes --queue-url \"http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/rrhh-employee-audit-queue-dev\" --attribute-names All >> results/audit-system-report.txt && echo \"\" >> results/audit-system-report.txt && echo \"=== DYNAMODB AUDIT LOGS ===\" >> results/audit-system-report.txt && aws --endpoint-url=http://localhost:4566 --region=us-east-1 dynamodb scan --table-name rrhh-employee_audit_logs_dev --limit 10 >> results/audit-system-report.txt && echo \"Complete audit report saved to results/audit-system-report.txt\"",
+    "lint": "eslint src/ --fix",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "clean": "rimraf .serverless node_modules/.cache"
+  },
+  "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.490.0",
+    "@aws-sdk/client-s3": "^3.490.0",
+    "@aws-sdk/client-sqs": "^3.490.0",
+    "@aws-sdk/lib-dynamodb": "^3.490.0",
+    "moment": "^2.29.4",
+    "uuid": "^9.0.1"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.130",
+    "@types/node": "^20.10.6",
+    "eslint": "^8.56.0",
+    "eslint-config-standard": "^17.1.0",
+    "jest": "^29.7.0",
+    "rimraf": "^5.0.5",
+    "serverless": "^3.40.0",
+    "serverless-localstack": "^1.3.1",
+    "serverless-offline": "^12.0.4"
+  },
+  "keywords": [
+    "serverless",
+    "lambda",
+    "nodejs",
+    "aws",
+    "audit",
+    "dynamodb",
+    "sqs",
+    "s3",
+    "localstack",
+    "rrhh"
+  ],
+  "author": "Postular Developer",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/postular/rrhh-audit-system"
+  },
+  "bugs": {
+    "url": "https://github.com/postular/rrhh-audit-system/issues"
+  },
+  "homepage": "https://github.com/postular/rrhh-audit-system#readme"
+}

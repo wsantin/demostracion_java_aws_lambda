@@ -1,0 +1,63 @@
+spring:
+  datasource:
+    url: jdbc:oracle:thin:@localhost:1521/XEPDB1
+    username: rrhh_user
+    password: qS9GVvw6GMVJE97vj7
+    driver-class-name: oracle.jdbc.OracleDriver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      
+  jpa:
+    database-platform: org.hibernate.dialect.OracleDialect
+    show-sql: true
+    hibernate:
+      ddl-auto: validate
+      format_sql: true
+      
+  flyway:
+    enabled: false
+    
+aws:
+  region: us-east-1
+  endpoint: http://localhost:4566
+  credentials:
+    access-key: test
+    secret-key: test
+  sqs:
+    audit-queue-url: http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/rrhh-employee-audit-queue-dev
+    max-messages: 10
+    visibility-timeout: 30
+    wait-time-seconds: 20
+  ssm:
+    enabled: false
+  secrets:
+    enabled: false
+
+server:
+  port: 8081
+  
+logging:
+  level:
+    com.app.employee: DEBUG
+    org.hibernate.SQL: DEBUG
+    org.hibernate.type.descriptor.sql.BasicBinder: TRACE
+    
+app:
+  environment: dev
+  security:
+    jwt:
+      secret: mySecretKey123456789012345678901234567890
+      expiration: 7200000
+    cors:
+      allowed-origins: http://localhost:3000,http://localhost:8080
+      allowed-methods: GET,POST,PUT,DELETE,PATCH,OPTIONS
+      allowed-headers: "*"
+      exposed-headers: "*"
+      allow-credentials: true
+      max-age: 3600
+  audit:
+    enabled: true
+    async: true

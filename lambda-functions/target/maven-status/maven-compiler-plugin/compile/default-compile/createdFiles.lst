@@ -1,0 +1,4 @@
+com\postular\lambda\AuditHandler.class
+com\postular\lambda\SimpleHandler.class
+com\postular\lambda\SimpleStringHandler.class
+com\postular\lambda\EmployeeHandler.class
